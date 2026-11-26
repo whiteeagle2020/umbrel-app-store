@@ -1,6 +1,8 @@
 // Mon Portefeuille — page logic. Data lives on the server (/api/state); quotes come from /api/quotes.
 import { positions, totals, allocation, fxNeeded, typeLabel, aggregateLots, unit } from "./calc.js";
 import { parseYahooExport, parseSymbolList, parseNum } from "./csv.js";
+import { performance as perfCalc } from "./perf.js";
+import { drawChart } from "./chart.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -12,7 +14,7 @@ let S = { rev: 0, data: { settings: { base: "EUR", hide: false, refresh: 60 }, l
 let quotes = {};
 let fx = {};
 let profiles = JSON.parse(localStorage.getItem("pf.profiles") || "{}");
-const ui = Object.assign({ section: "portfolio", list: "all", watch: "", tab: "summary", sort: null, asc: false }, JSON.parse(localStorage.getItem("pf.ui") || "{}"));
+const ui = Object.assign({ section: "portfolio", list: "all", watch: "", tab: "summary", sort: null, asc: false, perfRange: "1y", perfMode: "pct", bench: ["^FCHI", "^GSPC"] }, JSON.parse(localStorage.getItem("pf.ui") || "{}"));
 const saveUi = () => localStorage.setItem("pf.ui", JSON.stringify(ui));
 let lastUpdate = 0;
 let lastError = "";
@@ -117,6 +119,7 @@ async function refresh() {
   setStatus("Mise à jour…");
   try {
     const syms = allSymbols();
+    if (ui.perfRange === "1d") for (const b of ui.bench) if (!syms.includes(b)) syms.push(b);
     if (syms.length) {
       const { out, errs } = await fetchQuotes(syms);
       Object.assign(quotes, out);
@@ -187,6 +190,7 @@ function render() {
   const rows = positions(lists, quotes, fx, base());
   const tot = totals(rows);
   renderSummary(lists, tot);
+  renderPerf();
   renderTable(lists, rows, tot);
   renderCards(rows, tot);
   setStatus();
@@ -386,6 +390,146 @@ function renderCards(rows = lastRows, tot = lastTot) {
     stackCard("Par devise", allocation(held, (r) => r.cur)) +
     perfCard;
 }
+
+// ---------- performance chart ----------
+const BENCH = [
+  ["^FCHI", "CAC 40", "#e67e22"],
+  ["^STOXX50E", "Euro Stoxx 50", "#8e44ad"],
+  ["^GDAXI", "DAX", "#c8102e"],
+  ["IWDA.AS", "MSCI World", "#16a085"],
+  ["^GSPC", "S&P 500", "#d4a106"],
+  ["^NDX", "Nasdaq 100", "#e84393"],
+  ["^IXIC", "Nasdaq Composite", "#7f8c8d"],
+  ["^DJI", "Dow Jones", "#5d6d7e"],
+];
+const benchName = (b) => BENCH.find((x) => x[0] === b)?.[1] || b;
+const benchColor = (b) => BENCH.find((x) => x[0] === b)?.[2] || "#888";
+const RANGES = [["1d", "1J"], ["5d", "1S"], ["1mo", "1M"], ["3mo", "3M"], ["6mo", "6M"], ["ytd", "YTD"], ["1y", "1A"], ["5y", "5A"], ["max", "Max"]];
+const perfCache = {};
+const perfPending = new Set();
+
+function perfKey(range, symbols) {
+  return `${range}|${[...symbols].sort().join(",")}`;
+}
+async function loadPerf(range, symbols) {
+  const key = perfKey(range, symbols);
+  if (perfPending.has(key)) return;
+  perfPending.add(key);
+  try {
+    const j = await api(`/api/histories?range=${range}&symbols=${symbols.map(encodeURIComponent).join(",")}`);
+    perfCache[key] = { at: Date.now(), ...j };
+  } catch (e) {
+    perfCache[key] = { at: Date.now(), error: e.message, histories: {} };
+  } finally {
+    perfPending.delete(key);
+  }
+  renderPerf();
+}
+let benchQuoteAsked = 0;
+
+function renderPerf() {
+  const box = $("#perf");
+  const lists = ui.section === "portfolio" ? currentLists() : [];
+  const lots = lists.flatMap((l) => l.lots);
+  if (!lots.length) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const range = ui.perfRange;
+  const pctMode = ui.perfMode !== "eur";
+  const bench = ui.bench.filter((b) => BENCH.some((x) => x[0] === b));
+  const held = [...new Set(lots.map((l) => l.symbol))];
+  const fxNow = Object.fromEntries(Object.entries(fx).map(([k, q]) => [k, q.price]));
+  let result = null;
+  let note = "";
+  if (range === "1d") {
+    const need = bench.filter((b) => !quotes[b]);
+    if (need.length && Date.now() - benchQuoteAsked > 30e3) {
+      benchQuoteAsked = Date.now();
+      fetchQuotes(need).then(({ out }) => {
+        Object.assign(quotes, out);
+        renderPerf();
+      });
+    }
+    const series = {};
+    const anchors = {};
+    for (const s of [...held, ...bench]) {
+      const q = quotes[s];
+      if (q?.line?.length) {
+        series[s] = { currency: q.currency, points: q.line };
+        if (q.prevClose != null) anchors[s] = q.prevClose;
+      }
+    }
+    result = perfCalc(lots, series, { base: base(), interval: "5m", benchmarks: bench, anchors, fxNow });
+    note = "Depuis la clôture précédente de chaque place.";
+  } else {
+    const pairs = fxNeeded(Object.fromEntries(held.filter((s) => quotes[s]).map((s) => [s, quotes[s]])), base());
+    const symbols = [...held, ...pairs, ...bench];
+    const c = perfCache[perfKey(range, symbols)];
+    const ttl = range === "5d" ? 5 * 60e3 : 30 * 60e3;
+    if (!c || Date.now() - c.at > ttl) loadPerf(range, symbols);
+    if (c?.error) note = `Historique indisponible : ${c.error}`;
+    if (c && !c.error) {
+      const interval = Object.values(c.histories)[0]?.interval || "1d";
+      const dated = lots.map((l) => l.date).filter(Boolean).sort();
+      const start = range === "max" && dated.length ? Date.parse(`${dated[0]}T00:00:00Z`) / 1000 : undefined;
+      result = perfCalc(lots, c.histories, { base: base(), interval, benchmarks: bench, fxNow, start });
+    }
+  }
+
+  const n = result?.t.length || 0;
+  const last = (a) => (a?.length ? a[a.length - 1] : null);
+  const perfPct = n > 1 ? last(result.perf) : null;
+  const gainEur = n > 1 ? last(result.value) - result.value[0] - (last(result.invested) - result.invested[0]) : null;
+  const head = `<div class="perf-head">
+      <h3>Performance</h3>
+      <span class="big">${pct(perfPct)}</span><span>${n > 1 ? money(gainEur, { signed: true, color: true }) : ""}</span>
+      <span class="spacer"></span>
+      <div class="seg">${RANGES.map(([r, l]) => `<button data-act="perfRange" data-r="${r}" class="${r === range ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="seg"><button data-act="perfMode" data-m="pct" class="${pctMode ? "on" : ""}">%</button><button data-act="perfMode" data-m="eur" class="${pctMode ? "" : "on"}">${curSym(base())}</button></div>
+    </div>
+    <div class="bench">${
+      pctMode
+        ? `<span class="hint">Comparer :</span>${BENCH.map(([b, l, col]) => `<button data-act="bench" data-b="${esc(b)}" class="${bench.includes(b) ? "on" : ""}" style="${bench.includes(b) ? `color:${col}` : ""}"><i style="${bench.includes(b) ? `background:${col}` : ""}"></i>${esc(l)}</button>`).join("")}`
+        : `<span class="hint">Valeur du portefeuille et montant net investi (achats − ventes).</span>`
+    }</div>
+    <div id="perfChart"></div>
+    <div class="perf-legend" id="perfLegend"></div>
+    ${note || result?.missing?.length ? `<p class="hint">${esc(note)}${result?.missing?.length ? ` Sans historique : ${esc(result.missing.join(", "))}.` : ""}</p>` : ""}`;
+  box.innerHTML = head;
+  const chartBox = $("#perfChart");
+  if (!result) {
+    chartBox.innerHTML = `<p class="hint">${note ? "" : "Chargement de l'historique…"}</p>`;
+    return;
+  }
+  const intraday = range === "1d" || range === "5d";
+  const fmtX = (t) =>
+    new Intl.DateTimeFormat("fr-FR", intraday ? (range === "1d" ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" }) : range === "5y" || range === "max" ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" }).format(t * 1000);
+  const fmtTip = (t) => new Intl.DateTimeFormat("fr-FR", intraday ? { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "long", year: "numeric" }).format(t * 1000);
+  const name = lists.length > 1 ? "Mes portefeuilles" : lists[0].name;
+  let series;
+  let fmtY;
+  if (pctMode) {
+    series = [{ label: name, color: "var(--bar)", values: result.perf, width: 2.4 }, ...bench.filter((b) => result.bench[b]).map((b) => ({ label: benchName(b), color: benchColor(b), values: result.bench[b], width: 1.4 }))];
+    fmtY = (v, tip) => `${sign(v)}${fmt(v, tip ? 2 : Math.abs(v) < 10 ? 1 : 0)} %`;
+  } else {
+    series = [
+      { label: "Valeur", color: "var(--bar)", values: result.value, width: 2.4 },
+      { label: "Net investi", color: "var(--muted)", values: result.invested, dash: "5 4", width: 1.4 },
+    ];
+    fmtY = (v, tip) => (hide() ? MASK : tip ? `${fmt(v)} ${curSym(base())}` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 1)} k` : fmt(v, 0));
+  }
+  drawChart(chartBox, { t: result.t, series, fmtY, fmtX, fmtTip, zero: pctMode });
+  $("#perfLegend").innerHTML = series
+    .map((s) => `<span><i style="background:${s.color}"></i>${esc(s.label)} ${pctMode ? pct(last(s.values)) : `<b>${fmtY(last(s.values), true)}</b>`}</span>`)
+    .join("");
+}
+let resizeTimer;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(renderPerf, 150);
+});
 
 // ---------- popups ----------
 function toast(msg) {
@@ -894,6 +1038,12 @@ document.addEventListener("click", (e) => {
     if (ui.section === "portfolio") ui.list = el.dataset.id;
     else ui.watch = el.dataset.id;
   } else if (a === "tab") ui.tab = el.dataset.tab;
+  else if (a === "perfRange") ui.perfRange = el.dataset.r;
+  else if (a === "perfMode") ui.perfMode = el.dataset.m;
+  else if (a === "bench") {
+    const b = el.dataset.b;
+    ui.bench = ui.bench.includes(b) ? ui.bench.filter((x) => x !== b) : [...ui.bench, b];
+  }
   else if (a === "sort") {
     if (ui.sort === el.dataset.k) ui.asc = !ui.asc;
     else {

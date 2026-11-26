@@ -1,7 +1,7 @@
 // Offline shell: the page opens even without network (prices then come from the last visit).
 // Network first, so an update of the app is picked up at once; /api/ is never cached.
-const CACHE = "pf-v1";
-const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/calc.js", "js/csv.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
+const CACHE = "pf-v2";
+const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/calc.js", "js/csv.js", "js/perf.js", "js/chart.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

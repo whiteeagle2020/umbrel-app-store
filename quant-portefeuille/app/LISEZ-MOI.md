@@ -29,6 +29,16 @@ Les lignes avec une quantité deviennent des transactions (date, quantité, prix
 des valeurs simplement suivies. Si Yahoo ne propose pas de téléchargement pour une liste de suivi, collez ses
 symboles dans la zone de texte de la fenêtre d'import.
 
+## Graphique de performance
+
+Au-dessus du tableau : périodes 1J, 1S, 1M, 3M, 6M, YTD, 1A, 5A, Max (depuis votre premier achat daté).
+
+- **%** : performance « pondérée dans le temps », comme celle des fonds : un nouvel achat n'est pas compté
+  comme un gain. On peut donc la comparer aux indices (CAC 40, Euro Stoxx 50, DAX, MSCI World, S&P 500,
+  Nasdaq, Dow Jones), à cocher sous le graphique. Les indices sont dans leur propre devise (le S&P 500 en dollars).
+- **€** : valeur du portefeuille et montant net investi (achats − ventes) jour après jour.
+- 1J part de la clôture précédente de chaque place. Les achats sans date sont comptés comme détenus depuis le début.
+
 ## Au quotidien
 
 - **Ajouter une valeur** : barre de recherche en haut (nom ou symbole Yahoo : `AI.PA`, `IWMO.L`, `RKLB`…).

@@ -118,6 +118,7 @@ async function api(req, res, u) {
     return send(res, 200, out);
   }
   if (p === "/api/search") return send(res, 200, await yahoo.search(u.searchParams.get("q")));
+  if (p === "/api/histories") return send(res, 200, await yahoo.histories(symbolsParam(u), u.searchParams.get("range") || "1y"));
   if (p === "/api/history")
     return send(res, 200, await yahoo.history(u.searchParams.get("symbol") || "", u.searchParams.get("range") || "1y"));
   return send(res, 404, { error: "inconnu" });

@@ -165,6 +165,27 @@ dialog textarea { min-height: 70px; resize: vertical; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 60; max-width: 90vw; }
 
+.perf { padding: 14px 18px 10px; margin-bottom: 22px; }
+.perf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.perf-head h3 { margin: 0; font-size: 17px; }
+.perf-head .big { font-size: 18px; font-weight: 700; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: none; background: none; padding: 4px 10px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--bar); color: #fff; }
+.bench { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; align-items: center; }
+.bench button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.bench button i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.bench button.on { border-color: currentColor; font-weight: 600; }
+.pchart-wrap { position: relative; }
+.pchart { display: block; touch-action: pan-y; }
+.ptip { position: absolute; top: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); pointer-events: none; white-space: nowrap; }
+.ptip div { display: flex; align-items: center; gap: 6px; }
+.ptip i { width: 8px; height: 8px; border-radius: 50%; }
+.ptip span { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+.perf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; margin-top: 4px; }
+.perf-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+
 /* phones */
 @media (max-width: 760px) {
   .top { flex-wrap: wrap; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); gap: 8px; }

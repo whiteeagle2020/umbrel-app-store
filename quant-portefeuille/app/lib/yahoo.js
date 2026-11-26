@@ -92,8 +92,10 @@ export function parseSpark(j) {
     for (let i = 0; i < ts.length; i++) if (closes[i] != null) line.push([ts[i], +closes[i].toFixed(6)]);
     const price = m.regularMarketPrice;
     const prev = m.chartPreviousClose ?? m.previousClose;
-    const change = m.fulldayChange ?? (price != null && prev != null ? price - prev : null);
-    const changePct = m.fulldayChangePercent ?? m.regularMarketChangePercent ?? (change != null && prev ? (change / prev) * 100 : null);
+    // Regular-session change against the previous close, like Yahoo's portfolio table.
+    // ("fulldayChange" also counts after-hours trading, which the regular price doesn't.)
+    const change = price != null && prev != null ? price - prev : (m.fulldayChange ?? null);
+    const changePct = change != null && prev ? (change / prev) * 100 : (m.regularMarketChangePercent ?? null);
     out[item.symbol] = {
       symbol: item.symbol,
       name: m.longName || m.shortName || item.symbol,
@@ -257,14 +259,25 @@ export async function search(q) {
   return put(`s:${q}`, out);
 }
 
-// Daily closes for the performance chart (cached 1 h).
+// Closes for charts. Interval follows the range; intraday ranges are cached 5 min, others 1 h.
+export const HISTORY = {
+  "5d": "15m",
+  "1mo": "1d",
+  "3mo": "1d",
+  "6mo": "1d",
+  ytd: "1d",
+  "1y": "1d",
+  "2y": "1d",
+  "5y": "1wk",
+  max: "1wk",
+};
 export async function history(symbol, range = "1y") {
   if (!SYMBOL_RE.test(symbol)) throw new Error("symbole invalide");
-  if (!["1mo", "3mo", "6mo", "ytd", "1y", "2y", "5y", "max"].includes(range)) range = "1y";
+  if (!HISTORY[range]) range = "1y";
+  const interval = HISTORY[range];
   const key = `h:${symbol}:${range}`;
-  const c = cached(key, 3600e3);
+  const c = cached(key, interval.endsWith("m") ? 5 * 60e3 : 3600e3);
   if (c) return c;
-  const interval = range === "5y" || range === "max" ? "1wk" : "1d";
   const j = await getJSON(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval}&range=${range}`,
   );
@@ -273,5 +286,26 @@ export async function history(symbol, range = "1y") {
   const cl = r?.indicators?.quote?.[0]?.close || [];
   const pts = [];
   for (let i = 0; i < ts.length; i++) if (cl[i] != null) pts.push([ts[i], +cl[i].toFixed(6)]);
-  return put(key, { symbol, currency: r?.meta?.currency || "", points: pts });
+  return put(key, { symbol, currency: r?.meta?.currency || "", interval, points: pts });
+}
+
+// Many symbols at once, 4 requests in flight. A symbol that fails is left out (listed in errors).
+export async function histories(symbols, range) {
+  symbols = [...new Set(symbols)].filter((s) => SYMBOL_RE.test(s)).slice(0, 80);
+  const out = {};
+  const errors = {};
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (i < symbols.length) {
+        const s = symbols[i++];
+        try {
+          out[s] = await history(s, range);
+        } catch (e) {
+          errors[s] = e.message;
+        }
+      }
+    }),
+  );
+  return { range: HISTORY[range] ? range : "1y", histories: out, errors };
 }
