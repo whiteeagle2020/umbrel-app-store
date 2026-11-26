@@ -26,3 +26,12 @@ Quant Terminal is by Lewis Jackson, under the MIT licence (see `quant-terminal/a
 and `quant-terminal/app/NOTICE`). This package adds a symbol Details tab, a named time zone
 setting and the settings needed to run behind Umbrel's app proxy. It is not affiliated with
 TradingView, Inc.
+
+## How the apps are built
+
+Each app's code lives in `src/<app>`. On every push that changes it, the GitHub workflow
+`.github/workflows/images.yml` builds a Docker image (official Node.js 22 base, no extra
+dependencies) and publishes it as `ghcr.io/whiteeagle2020/<app>:<version from src/<app>/VERSION>`.
+The app's `docker-compose.yml` names that image pinned by its digest, so an Umbrel update installs
+exactly the reviewed build. (Umbrel updates refresh `umbrel-app.yml` and `docker-compose.yml`
+only, so code shipped as plain files would never reach an installed app.)

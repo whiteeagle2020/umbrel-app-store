@@ -4,7 +4,7 @@ name: Quant Terminal
 tagline: A free trading terminal with charts, indicators, alerts and a strategy tester
 icon: https://raw.githubusercontent.com/whiteeagle2020/umbrel-app-store/main/quant-terminal/icon.svg
 category: finance
-version: "1.0.0-1"
+version: "1.0.0-2"
 port: 3777
 description: >-
   Quant Terminal is a self-hosted trading terminal: candlestick charts with as many indicators
@@ -31,6 +31,6 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  First Umbrel package of Quant Terminal 1.0.0.
+  Same app, now shipped as a Docker image so that future Umbrel updates really install the new code. Your charts, watchlists, alerts and custom indicators are kept.
 submitter: whiteeagle2020
 submission: https://github.com/whiteeagle2020/umbrel-app-store

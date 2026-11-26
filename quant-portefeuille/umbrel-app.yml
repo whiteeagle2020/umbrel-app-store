@@ -4,7 +4,7 @@ name: Mon Portefeuille
 tagline: Track your stock and ETF portfolios and watchlists, Yahoo Finance style
 icon: https://raw.githubusercontent.com/whiteeagle2020/umbrel-app-store/main/quant-portefeuille/icon.svg
 category: finance
-version: "1.1.0"
+version: "1.2.0"
 port: 3778
 description: >-
   Mon Portefeuille (French interface) follows your stock and ETF portfolios and watchlists the way
@@ -27,9 +27,6 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  Performance chart (1D, 1W, 1M, 3M, 6M, YTD, 1Y, 5Y, Max), time-weighted so new purchases don't
-  count as gains, compared with the main indices (CAC 40, Euro Stoxx 50, DAX, MSCI World, S&P 500,
-  Nasdaq, Dow Jones), plus a value / net invested view. Day change now leaves out after-hours
-  trading, like Yahoo's portfolio table.
+  The app now ships as a Docker image, so Umbrel updates really install the new code. The performance chart retries by itself after a failed load.
 submitter: whiteeagle2020
 submission: https://github.com/whiteeagle2020/umbrel-app-store
