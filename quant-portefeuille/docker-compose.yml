@@ -1,0 +1,28 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: quant-portefeuille_web_1
+      APP_PORT: 3778
+      # No PROXY_AUTH_ADD: the Umbrel login (and its two-factor code) is required to open the app.
+
+  web:
+    # Official Node.js 22 image, pinned to an exact build (same as Quant Terminal).
+    image: node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 10s
+    working_dir: /app
+    command: ["node", "server.js"]
+    environment:
+      PF_HOST: 0.0.0.0
+      PF_PORT: 3778
+      PF_DATA: /data
+      # Reachable only through Umbrel's app proxy, which asks for the Umbrel login first.
+      PF_BEHIND_LOGIN_PROXY: "1"
+    volumes:
+      # The app's code is read-only; your portfolios live in data/.
+      - ${APP_DATA_DIR}/app:/app:ro
+      - ${APP_DATA_DIR}/data:/data

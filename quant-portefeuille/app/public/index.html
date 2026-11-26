@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e4f">
+<title>Mon Portefeuille</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Mon Portefeuille</span></div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Ajouter une valeur : nom ou symbole (RKLB, PUST.PA…)" autocomplete="off" spellcheck="false">
+    <div id="searchResults" class="dropdown" hidden></div>
+  </div>
+  <div class="top-actions">
+    <span id="status" class="status" title="Dernière mise à jour"></span>
+    <button class="icon-btn" data-act="refresh" title="Actualiser">⟳</button>
+    <button class="btn" data-act="import">⇪ Importer</button>
+    <button class="icon-btn" data-act="menu" title="Plus">⋯</button>
+  </div>
+</header>
+
+<main>
+  <div class="section-tabs">
+    <button data-act="section" data-section="portfolio">Portefeuilles</button>
+    <button data-act="section" data-section="watchlist">Listes de suivi</button>
+  </div>
+  <div id="chips" class="chips"></div>
+  <section id="summary" class="card summary"></section>
+  <div class="list-head">
+    <h2 id="listTitle"></h2>
+    <button class="icon-btn small" data-act="listMenu" id="listMenuBtn" title="Options de la liste">⋯</button>
+    <div class="spacer"></div>
+    <div id="viewTabs" class="view-tabs"></div>
+  </div>
+  <div class="card table-wrap"><table id="table"></table><div id="empty" class="empty" hidden></div></div>
+  <div id="cards" class="cards"></div>
+  <p class="foot">Cours Yahoo Finance, différés selon les places (≈15 min). Données gardées sur ce serveur : <code>data/portfolio.json</code>.</p>
+</main>
+
+<div id="menu" class="popup" hidden></div>
+<dialog id="dlg"><form method="dialog" id="dlgBody"></form></dialog>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileInput" accept=".csv,text/csv,text/plain" multiple hidden>
+<input type="file" id="restoreInput" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

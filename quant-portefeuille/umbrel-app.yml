@@ -1,0 +1,32 @@
+manifestVersion: 1
+id: quant-portefeuille
+name: Mon Portefeuille
+tagline: Track your stock and ETF portfolios and watchlists, Yahoo Finance style
+icon: https://raw.githubusercontent.com/whiteeagle2020/umbrel-app-store/main/quant-portefeuille/icon.svg
+category: finance
+version: "1.0.0"
+port: 3778
+description: >-
+  Mon Portefeuille (French interface) follows your stock and ETF portfolios and watchlists the way
+  Yahoo Finance does: live quotes, day change, day and 52-week ranges, intraday sparklines,
+  average cost, unrealised and realised gains, and breakdowns by asset type, sector (including
+  the sectors inside ETFs), position and currency. Amounts are converted to your reference currency.
+
+
+  Import your Yahoo Finance portfolios and watchlists from their "Download" CSV files. Quotes come
+  from Yahoo Finance's public endpoints: no account and no API key. Your data is saved on your
+  Umbrel, so the computer and phone see the same portfolios. It installs on Android as an app
+  (Chrome menu, "Install app").
+developer: whiteeagle2020
+website: https://github.com/whiteeagle2020/umbrel-app-store
+dependencies: []
+repo: https://github.com/whiteeagle2020/umbrel-app-store
+support: https://github.com/whiteeagle2020/umbrel-app-store/issues
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  First version.
+submitter: whiteeagle2020
+submission: https://github.com/whiteeagle2020/umbrel-app-store
