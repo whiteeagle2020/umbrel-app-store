@@ -1,0 +1,36 @@
+manifestVersion: 1
+id: quant-terminal
+name: Quant Terminal
+tagline: A free trading terminal with charts, indicators, alerts and a strategy tester
+icon: https://raw.githubusercontent.com/whiteeagle2020/umbrel-app-store/main/quant-terminal/icon.svg
+category: finance
+version: "1.0.0-1"
+port: 3777
+description: >-
+  Quant Terminal is a self-hosted trading terminal: candlestick charts with as many indicators
+  as you like, drawing tools, alerts, a screener, a heatmap, seasonals, an economic calendar,
+  news, company financials, a strategy tester with quant checks, bar replay and paper trading.
+
+
+  It uses free public market data (Binance, Coinbase, Kraken, Nasdaq, Yahoo Finance, Forex
+  Factory): no account, no API key. Your layouts, watchlists, drawings and alerts are saved on
+  your Umbrel, so every device sees the same ones, and alerts keep running while your
+  computers are off.
+
+
+  This package adds a symbol Details tab, a named time zone setting and Umbrel support to the
+  original app. Custom indicators are JavaScript files that run on your Umbrel: only add ones
+  you trust.
+developer: Lewis Jackson
+website: https://lewiswjackson.com
+dependencies: []
+repo: https://github.com/whiteeagle2020/umbrel-app-store
+support: https://github.com/whiteeagle2020/umbrel-app-store/issues
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  First Umbrel package of Quant Terminal 1.0.0.
+submitter: whiteeagle2020
+submission: https://github.com/whiteeagle2020/umbrel-app-store
