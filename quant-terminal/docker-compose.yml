@@ -9,7 +9,7 @@ services:
 
   web:
     # Built from src/ of this repository (official Node.js 22 base), pinned by digest.
-    image: ghcr.io/whiteeagle2020/quant-terminal:1.0.0-2@sha256:d2a585aacb71dc887d6a500bcc32a4b285410adc70250f14365f275eda5ef0ac
+    image: ghcr.io/whiteeagle2020/quant-terminal:1.1.0@sha256:826f6a84e9e15fd80220bd12cfe8b33a28d99a2fbe8a98b856f8ff00cbea772f
     user: "1000:1000"
     init: true
     restart: on-failure
