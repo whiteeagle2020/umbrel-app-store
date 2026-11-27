@@ -27,6 +27,7 @@ import {
 } from "../public/lib/series.js";
 import * as feeds from "./feeds.js";
 import * as imports from "./imports.js";
+import { osmiumCurrency, osmiumCandles, CURRENCIES as OSMIUM_CURRENCIES } from "./osmium.js";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -228,6 +229,9 @@ export function parseSpread(raw) {
 }
 
 export async function resolve(raw) {
+  // Osmium (osmium-preis.com), before spreads so that OSMIUM/EUR isn't read as a ratio.
+  const osm = osmiumCurrency(raw);
+  if (osm) return { id: `METAL:OSMIUM${osm}`, exchange: "METAL", ticker: `OSMIUM${osm}` };
   let sp = parseSpread(raw);
   // ETH/BTC is Binance's ETHBTC pair when Binance lists it; otherwise it's a ratio.
   if (
@@ -1190,6 +1194,7 @@ export async function getCandles(rawSymbol, tf = "1D", limit = 1500) {
   if (sym.exchange === "SPREAD") return spreadCandles(sym, tf, limit);
   // Your own imported bars (data/imports/<NAME>.csv).
   if (sym.exchange === "CSV") return imports.csvCandles(sym.ticker, tf, limit);
+  if (sym.exchange === "METAL") return osmiumCandles(sym.ticker.replace(/^OSMIUM/, ""), tf, limit);
   if (OFFLINE) {
     const bars = fixture("btc-1d.json");
     return {
@@ -1426,6 +1431,14 @@ export async function search(q) {
         name: `Your file, ${f.bars.toLocaleString()} ${f.tf} bars`,
         type: "your data",
         exchange: "CSV",
+      });
+  if (/^(METAL:)?(OSM|XOS)/.test(query))
+    for (const cur of OSMIUM_CURRENCIES)
+      results.push({
+        symbol: `METAL:OSMIUM${cur}`,
+        name: `Osmium (crystalline), ${cur} per gram`,
+        type: "metal",
+        exchange: "osmium-preis.com",
       });
   if (query.startsWith("OANDA:") && query.length > 6)
     results.push({

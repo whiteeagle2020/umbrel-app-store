@@ -107,7 +107,7 @@ export async function renderDetails(el, app, { quiet = false } = {}) {
     ${isCrypto ? `<div class="dt-status up">● Marché ouvert 24h/24</div>` : last ? `<div class="dt-status muted">Dernière séance : ${new Date(last.time * 1000).toLocaleDateString()}</div>` : ""}
     ${spread ? `<div class="dt-book"><span class="dt-bid" title="Meilleur prix d'achat">${fmtPrice(spread.bid)}</span><span class="dt-ask" title="Meilleur prix de vente">${fmtPrice(spread.ask)}</span><span class="muted" title="Écart achat/vente">${spread.spreadPct.toFixed(3)}%</span></div>` : ""}
 
-    ${vol != null ? `<div class="dt-sec"><div class="dt-range-lbl"><span class="muted">Volume</span><span class="muted">Volume moyen (30 j)</span></div>
+    ${vol != null && (vol > 0 || avgVol > 0) ? `<div class="dt-sec"><div class="dt-range-lbl"><span class="muted">Volume</span><span class="muted">Volume moyen (30 j)</span></div>
       <div class="dt-range-lbl"><b>${fmtNum(vol)}</b><b>${fmtNum(avgVol)}</b></div>
       <div class="dt-vol"><div style="width:${(vol / volMax) * 100}%" class="dt-vol-a"></div></div>
       <div class="dt-vol"><div style="width:${((avgVol || 0) / volMax) * 100}%" class="dt-vol-b"></div></div></div>` : ""}
